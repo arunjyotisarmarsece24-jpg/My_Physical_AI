@@ -30,42 +30,44 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 20px;
+      padding: 8px 18px;
       border-bottom: 1px solid var(--border);
       background: rgba(10, 15, 22, 0.92);
       backdrop-filter: blur(8px);
-      gap: 10px;
+      gap: 8px;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--nv-green), #437800);
       color: #041002;
       font-weight: 800;
-      font-size: 12px;
+      font-size: 11px;
       padding: 4px 10px;
       border-radius: 4px;
       letter-spacing: 1px;
     }
-    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.4px; }
     .brand p { font-size: 11px; color: var(--muted); }
     .status-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .pill {
       font-size: 11px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--cyan);
       font-weight: 600;
+      text-decoration: none;
     }
     .pill.green { color: var(--nv-glow); border-color: rgba(118, 185, 0, 0.45); }
+    .pill.colab { color: #ffd166; border-color: rgba(249, 171, 0, 0.5); }
     .container {
       max-width: 1520px;
       margin: 0 auto;
-      padding: 14px 18px 24px;
+      padding: 10px 16px 14px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      gap: 10px;
     }
     @media (max-width: 1024px) {
       .container { grid-template-columns: 1fr; }
@@ -94,7 +96,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      max-height: 410px;
+      max-height: 360px;
       background: #05080c;
       display: flex;
       align-items: center;
@@ -215,6 +217,7 @@
       <div class="pill" id="pill-fps">FPS: --</div>
       <div class="pill" id="pill-source">CAM: VIRTUAL</div>
       <div class="pill green" id="pill-mode">MODE: TELEOP</div>
+      <a class="pill colab" href="https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/My_Physical_AI/blob/main/colab/Physical_AI_Colab_GPU.ipynb" target="_blank" rel="noopener">Colab GPU Notebook ↗</a>
     </div>
   </header>
 
@@ -497,7 +500,10 @@
       document.getElementById("pill-fps").textContent = `FPS: ${state.fps}`;
       document.getElementById("pill-source").textContent = `CAM: ${state.camera_source}`;
       document.getElementById("pill-mode").textContent = `MODE: ${t.mode}`;
-      document.getElementById("pill-device").textContent = `DEVICE: ${state.hardware.device}`;
+      const devLabel = state.hardware.cuda_available
+        ? `CUDA: ${state.hardware.gpu_name.replace("NVIDIA GeForce ", "").replace(" Laptop GPU", "")}`
+        : state.hardware.device;
+      document.getElementById("pill-device").textContent = devLabel;
 
       document.getElementById("m-ik").textContent = `${t.ik_error_mm} mm`;
       document.getElementById("m-manip").textContent = t.manipulability.toFixed(3);

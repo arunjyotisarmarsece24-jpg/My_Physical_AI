@@ -2,7 +2,7 @@
 
 [![Physics Twin](https://img.shields.io/badge/Physical%20AI-AetherTwin%20%2B%20MuJoCo-76b900.svg)](05_nvidia_style_physical_ai_studio/README.md)
 [![OpenCV](https://img.shields.io/badge/OpenCV-4.10%2B%20Online%20Vision-blue.svg)](https://opencv.org/)
-[![Google Colab](https://img.shields.io/badge/Google%20Colab-GPU%20Ready-F9AB00.svg)](colab/Physical_AI_Colab_GPU.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/My_Physical_AI/blob/main/colab/Physical_AI_Colab_GPU.ipynb)
 [![Python](https://img.shields.io/badge/Python-3.10%20--%203.13-brightgreen.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](LICENSE)
 [![Author](https://img.shields.io/badge/Author-Arunjyoti%20Sarma%20(IIT%20BHU)-orange.svg)](https://github.com/arunjyotisarmarsece24-jpg)
