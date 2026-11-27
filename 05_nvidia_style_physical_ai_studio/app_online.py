@@ -11,6 +11,7 @@ Supports:
 from __future__ import annotations
 
 import argparse
+import atexit
 import base64
 import os
 from pathlib import Path
@@ -74,6 +75,7 @@ class StudioRuntime:
         if cap.isOpened():
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             self._cap = cap
             return cap
         return None
@@ -136,6 +138,13 @@ class StudioRuntime:
             _, frame = self.synth_cam.read()
         return self.step_with_frame(frame)
 
+    def get_hud_data_url(self) -> str:
+        with self.lock:
+            if not self._last_annotated_jpeg:
+                return ""
+            hud_b64 = base64.b64encode(self._last_annotated_jpeg).decode("ascii")
+            return f"data:image/jpeg;base64,{hud_b64}"
+
     def get_snapshot(self) -> dict[str, Any]:
         with self.lock:
             return {
@@ -153,6 +162,7 @@ def create_app(use_server_camera: bool = False) -> Flask:
     template_dir = str(Path(__file__).resolve().parent / "templates")
     app = Flask(__name__, template_folder=template_dir)
     runtime = StudioRuntime(use_server_camera=use_server_camera)
+    atexit.register(runtime.release_server_camera)
     app.config["STUDIO_RUNTIME"] = runtime
 
     @app.route("/")
@@ -162,8 +172,12 @@ def create_app(use_server_camera: bool = False) -> Flask:
     @app.route("/api/state")
     def api_state():
         if runtime.camera_source in ("VIRTUAL", "SERVER_CAM"):
-            return jsonify(runtime.step_server_tick())
-        return jsonify(runtime.get_snapshot())
+            state = runtime.step_server_tick()
+        else:
+            state = runtime.get_snapshot()
+        if request.args.get("hud") == "1":
+            state["hud_image"] = runtime.get_hud_data_url()
+        return jsonify(state)
 
     @app.route("/api/process_frame", methods=["POST"])
     def api_process_frame():

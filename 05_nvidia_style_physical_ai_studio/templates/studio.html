@@ -36,11 +36,7 @@
       backdrop-filter: blur(8px);
       gap: 10px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--nv-green), #437800);
       color: #041002;
@@ -98,16 +94,42 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
+      max-height: 410px;
       background: #05080c;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
     .viewport-wrap img, .viewport-wrap canvas {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+    /* Keep browser <video> actively composited offscreen (never display:none, which produces black frames in Chromium) */
+    .active-offscreen-video {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 480px;
+      height: 360px;
+      opacity: 0.01;
+      pointer-events: none;
+    }
+    .hidden-canvas { display: none; }
+    .cam-banner {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(10, 15, 22, 0.86);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      display: none;
     }
     .controls-panel {
       grid-column: 1 / -1;
@@ -176,7 +198,6 @@
     .metric .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .metric .val { font-size: 15px; font-weight: 700; color: var(--nv-glow); margin-top: 2px; font-family: Consolas, monospace; }
     .metric .val.cyan { color: var(--cyan); }
-    .hidden { display: none !important; }
     .hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
   </style>
 </head>
@@ -197,6 +218,9 @@
     </div>
   </header>
 
+  <video id="webcam-video" autoplay playsinline muted class="active-offscreen-video"></video>
+  <canvas id="capture-canvas" class="hidden-canvas" width="480" height="360"></canvas>
+
   <main class="container">
     <!-- Left: Live OpenCV Vision AI -->
     <section class="card">
@@ -205,9 +229,8 @@
         <span class="live" id="vision-status">ACTIVE</span>
       </div>
       <div class="viewport-wrap">
-        <video id="webcam-video" autoplay playsinline muted class="hidden"></video>
-        <canvas id="capture-canvas" class="hidden" width="480" height="360"></canvas>
-        <img id="hud-img" src="/video_feed" alt="OpenCV Vision HUD" />
+        <img id="hud-img" alt="OpenCV Vision HUD" />
+        <div id="cam-banner" class="cam-banner"></div>
       </div>
     </section>
 
@@ -277,17 +300,29 @@
 
   <script>
     const hudImg = document.getElementById("hud-img");
+    const camBanner = document.getElementById("cam-banner");
     const webcamVideo = document.getElementById("webcam-video");
     const capCanvas = document.getElementById("capture-canvas");
-    const capCtx = capCanvas.getContext("2d");
+    const capCtx = capCanvas.getContext("2d", { willReadFrequently: true });
     const twinCanvas = document.getElementById("twin-canvas");
     const ctx = twinCanvas.getContext("2d");
 
     let useBrowserWebcam = false;
     let webcamStream = null;
-    let latestState = null;
+    let inFlight = false;
+    let blackFramesCount = 0;
     let dragging = false;
     let lastMouse = { x: 0, y: 0 };
+
+    function showBanner(msg) {
+      if (!msg) {
+        camBanner.style.display = "none";
+        camBanner.textContent = "";
+      } else {
+        camBanner.style.display = "block";
+        camBanner.textContent = msg;
+      }
+    }
 
     twinCanvas.addEventListener("mousedown", (e) => { dragging = true; lastMouse = { x: e.clientX, y: e.clientY }; });
     window.addEventListener("mouseup", () => { dragging = false; });
@@ -304,34 +339,45 @@
     });
 
     async function startBrowserWebcam() {
+      showBanner("");
+      blackFramesCount = 0;
       try {
+        // Release server OpenCV webcam first so Windows does not lock the camera device
+        await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ camera_source: "BROWSER_WEBCAM" })
+        });
         webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
         webcamVideo.srcObject = webcamStream;
+        await webcamVideo.play();
         useBrowserWebcam = true;
-        hudImg.src = "";
+        document.getElementById("vision-status").textContent = "BROWSER WEBCAM LIVE";
         document.getElementById("pill-source").textContent = "CAM: BROWSER ONLINE";
-        loopBrowserFrame();
       } catch (err) {
-        alert("Browser camera blocked or unavailable: " + err.message + "\nYou can still use 'PC OpenCV Cam' or 'Virtual Cam Sim'.");
+        useBrowserWebcam = false;
+        showBanner("Browser camera blocked/busy (" + err.message + "). Try 'Use PC OpenCV Cam' or 'Virtual Cam Sim'.");
       }
     }
 
     function stopBrowserWebcam() {
       useBrowserWebcam = false;
+      showBanner("");
       if (webcamStream) {
         webcamStream.getTracks().forEach(t => t.stop());
         webcamStream = null;
       }
+      webcamVideo.srcObject = null;
     }
 
     async function switchCam(src) {
       stopBrowserWebcam();
+      document.getElementById("vision-status").textContent = src === "SERVER_CAM" ? "PC OPENCV CAM" : "VIRTUAL CAM";
       await fetch("/api/control", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ camera_source: src })
       });
-      hudImg.src = "/video_feed?t=" + Date.now();
     }
 
     async function setMode(mode) {
@@ -387,43 +433,63 @@
       }
     }
 
-    async function loopBrowserFrame() {
-      if (!useBrowserWebcam) return;
-      if (webcamVideo.readyState >= 2) {
-        capCtx.drawImage(webcamVideo, 0, 0, capCanvas.width, capCanvas.height);
-        const dataUrl = capCanvas.toDataURL("image/jpeg", 0.72);
-        try {
-          const res = await fetch("/api/process_frame", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ image: dataUrl })
-          });
-          if (res.ok) {
-            const state = await res.json();
-            if (state.hud_image) hudImg.src = state.hud_image;
-            updateUI(state);
-          }
-        } catch (e) {}
+    function isFrameBlack() {
+      const sample = capCtx.getImageData(0, 0, capCanvas.width, capCanvas.height).data;
+      let sum = 0;
+      const step = 64;
+      for (let i = 0; i < sample.length; i += step) {
+        sum += sample[i] + sample[i + 1] + sample[i + 2];
       }
-      requestAnimationFrame(() => setTimeout(loopBrowserFrame, 35));
+      return sum / (sample.length / step) < 4.0;
     }
 
-    async function pollState() {
-      if (!useBrowserWebcam) {
+    async function studioLoop() {
+      if (!inFlight) {
+        inFlight = true;
         try {
-          const res = await fetch("/api/state");
-          if (res.ok) {
-            const state = await res.json();
-            updateUI(state);
+          if (useBrowserWebcam) {
+            if (webcamVideo.readyState >= 2 && webcamVideo.videoWidth > 0) {
+              capCtx.drawImage(webcamVideo, 0, 0, capCanvas.width, capCanvas.height);
+              if (isFrameBlack()) {
+                blackFramesCount += 1;
+                if (blackFramesCount > 25) {
+                  showBanner("Browser camera frame is dark/black (check privacy shutter or click 'Use PC OpenCV Cam').");
+                }
+              } else {
+                blackFramesCount = 0;
+                showBanner("");
+              }
+              const dataUrl = capCanvas.toDataURL("image/jpeg", 0.72);
+              const res = await fetch("/api/process_frame", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image: dataUrl })
+              });
+              if (res.ok) {
+                const state = await res.json();
+                if (state.hud_image) hudImg.src = state.hud_image;
+                updateUI(state);
+              }
+            }
+          } else {
+            const res = await fetch("/api/state?hud=1");
+            if (res.ok) {
+              const state = await res.json();
+              if (state.hud_image) hudImg.src = state.hud_image;
+              updateUI(state);
+            }
           }
-        } catch (e) {}
+        } catch (e) {
+          // Keep loop resilient across transient frame errors
+        } finally {
+          inFlight = false;
+        }
       }
-      setTimeout(pollState, 45);
+      setTimeout(studioLoop, 33);
     }
 
     function updateUI(state) {
       if (!state || !state.twin) return;
-      latestState = state;
       const t = state.twin;
       const p = state.perception;
       const pol = state.policy;
@@ -475,14 +541,12 @@
       ctx.fillStyle = "#06090e";
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle glow backdrop
       const grad = ctx.createRadialGradient(w * 0.5, h * 0.55, 20, w * 0.5, h * 0.55, w * 0.65);
       grad.addColorStop(0, "rgba(118, 185, 0, 0.08)");
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Ground grid
       ctx.strokeStyle = "#192533";
       ctx.lineWidth = 1;
       for (let gx = -0.4; gx <= 0.81; gx += 0.1) {
@@ -496,7 +560,6 @@
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
       }
 
-      // Draw physics cubes back-to-front
       const sortedBoxes = [...t.boxes].sort((a, b) => {
         return project3D(b.pos, cam, w, h)[2] - project3D(a.pos, cam, w, h)[2];
       });
@@ -504,7 +567,6 @@
         drawBox3D(box, cam, w, h);
       }
 
-      // End-effector trail
       if (t.ee_trail.length > 1) {
         ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
         ctx.lineWidth = 2;
@@ -517,7 +579,6 @@
         ctx.stroke();
       }
 
-      // Target hologram
       const tp = project3D(t.target_xyz, cam, w, h);
       ctx.strokeStyle = "#00e5ff";
       ctx.lineWidth = 2;
@@ -525,7 +586,6 @@
       ctx.fillStyle = "rgba(0, 229, 255, 0.45)";
       ctx.beginPath(); ctx.arc(tp[0], tp[1], 5, 0, Math.PI * 2); ctx.fill();
 
-      // Robot arm links
       const projJ = t.joints_xyz.map(j => project3D(j, cam, w, h));
       const linkCols = ["#6b7a8c", "#76b900", "#00d4ff", "#94e600"];
       const linkW = [14, 11, 8, 6];
@@ -544,7 +604,6 @@
         ctx.fill();
       }
 
-      // Gripper jaws
       const eeP = projJ[4];
       const spread = 5 + 11 * t.gripper;
       ctx.strokeStyle = "#94e600";
@@ -589,7 +648,7 @@
       }
     }
 
-    pollState();
+    studioLoop();
   </script>
 </body>
 </html>

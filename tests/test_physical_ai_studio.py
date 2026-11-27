@@ -86,10 +86,11 @@ def test_online_flask_studio_endpoints():
     assert r_home.status_code == 200
     assert b"AetherTwin" in r_home.data
 
-    r_state = client.get("/api/state")
+    r_state = client.get("/api/state?hud=1")
     assert r_state.status_code == 200
     data = r_state.get_json()
     assert "twin" in data and "perception" in data and "policy" in data
+    assert data["hud_image"].startswith("data:image/jpeg;base64,")
 
     # Process synthetic frame via /api/process_frame (Browser Webcam path)
     _, frame = studio.SyntheticCameraFeed(320, 240).read()
