@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherTwin // NVIDIA-Style Physical AI Online Studio</title>
+  <style>
+    :root {
+      --bg: #070a0f;
+      --panel: #0e141c;
+      --panel-2: #121b26;
+      --border: #1e2d3d;
+      --nv-green: #76b900;
+      --nv-glow: #94e600;
+      --cyan: #00e5ff;
+      --amber: #ffb300;
+      --danger: #ff4d6d;
+      --text: #e6edf5;
+      --muted: #8aa0b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #102016 0%, var(--bg) 48%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 15, 22, 0.92);
+      backdrop-filter: blur(8px);
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--nv-green), #437800);
+      color: #041002;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      letter-spacing: 1px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .pill.green { color: var(--nv-glow); border-color: rgba(118, 185, 0, 0.45); }
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 14px 18px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .card-head span.live { color: var(--nv-glow); }
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #05080c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .viewport-wrap img, .viewport-wrap canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .controls-panel {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1.2fr;
+      gap: 14px;
+    }
+    @media (max-width: 1120px) {
+      .controls-panel { grid-template-columns: 1fr; }
+    }
+    .subcard { padding: 14px; }
+    .subcard h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    button {
+      background: #172331;
+      color: var(--text);
+      border: 1px solid #293e54;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    button.active {
+      background: rgba(118, 185, 0, 0.22);
+      border-color: var(--nv-glow);
+      color: var(--nv-glow);
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--nv-green), #4b8300);
+      color: #061302;
+      border: none;
+      font-weight: 700;
+    }
+    button.danger { border-color: rgba(255, 77, 109, 0.6); color: #ff8aa0; }
+    .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+    label.toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0a1017;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .metric {
+      background: #0a1017;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .metric .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .metric .val { font-size: 15px; font-weight: 700; color: var(--nv-glow); margin-top: 2px; font-family: Consolas, monospace; }
+    .metric .val.cyan { color: var(--cyan); }
+    .hidden { display: none !important; }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">NVIDIA-STYLE PHYSICAL AI</div>
+      <div>
+        <h1>AetherTwin Online Vision-Sim Studio</h1>
+        <p>Zero-Hardware Software Embodied AI &bull; OpenCV Optical Flow + 3D Physics Twin + PyTorch Action Chunking</p>
+      </div>
+    </div>
+    <div class="status-pills">
+      <div class="pill green" id="pill-device">DEVICE: {{ hw.device }}</div>
+      <div class="pill" id="pill-fps">FPS: --</div>
+      <div class="pill" id="pill-source">CAM: VIRTUAL</div>
+      <div class="pill green" id="pill-mode">MODE: TELEOP</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left: Live OpenCV Vision AI -->
+    <section class="card">
+      <div class="card-head">
+        <span>1. OpenCV Perception &amp; Camera Ego-Motion</span>
+        <span class="live" id="vision-status">ACTIVE</span>
+      </div>
+      <div class="viewport-wrap">
+        <video id="webcam-video" autoplay playsinline muted class="hidden"></video>
+        <canvas id="capture-canvas" class="hidden" width="480" height="360"></canvas>
+        <img id="hud-img" src="/video_feed" alt="OpenCV Vision HUD" />
+      </div>
+    </section>
+
+    <!-- Right: Real-Time 3D Omniverse Digital Twin -->
+    <section class="card">
+      <div class="card-head">
+        <span>2. Pure-Software 3D Robot &amp; Physics Twin</span>
+        <span class="live" id="twin-status">DRAG OR MOVE CAMERA TO ORBIT</span>
+      </div>
+      <div class="viewport-wrap">
+        <canvas id="twin-canvas" width="720" height="540"></canvas>
+      </div>
+    </section>
+
+    <!-- Bottom Controls & Telemetry -->
+    <section class="controls-panel">
+      <div class="card subcard">
+        <h3>Camera &amp; Embodied Control Mode</h3>
+        <div class="btn-row">
+          <button class="primary" id="btn-browser-cam" onclick="startBrowserWebcam()">Start Live Browser Webcam</button>
+          <button id="btn-server-cam" onclick="switchCam('SERVER_CAM')">Use PC OpenCV Cam</button>
+          <button id="btn-virtual-cam" onclick="switchCam('VIRTUAL')">Virtual Cam Sim</button>
+        </div>
+        <div class="btn-row">
+          <button id="mode-TELEOP" class="active" onclick="setMode('TELEOP')">Teleop (Camera Drives Twin)</button>
+          <button id="mode-AUTONOMOUS" onclick="setMode('AUTONOMOUS')">Autonomous AI (PyTorch)</button>
+          <button id="mode-FREE_PHYSICS" onclick="setMode('FREE_PHYSICS')">Free Physics</button>
+        </div>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="chk-sync" checked onchange="sendToggle()" /> Sync 3D View to Camera Move</label>
+          <label class="toggle"><input type="checkbox" id="chk-force" checked onchange="sendToggle()" /> Camera Motion Force Field</label>
+          <label class="toggle"><input type="checkbox" id="chk-grasp" onchange="sendToggle()" /> Hold Gripper Closed</label>
+          <label class="toggle"><span></span><button style="width:100%" onclick="sendAction('spawn_box')">+ Spawn Physics Cube</button></label>
+        </div>
+      </div>
+
+      <div class="card subcard">
+        <h3>Neural Policy (Local GPU/CPU &amp; Colab)</h3>
+        <div class="btn-row">
+          <button id="btn-record" onclick="sendAction('toggle_record')">Record Demo</button>
+          <button class="primary" id="btn-train" onclick="trainPolicy()">Train PyTorch Policy</button>
+          <button class="danger" onclick="sendAction('reset')">Reset Arena</button>
+        </div>
+        <div class="telemetry-grid">
+          <div class="metric"><div class="lbl">Demo Steps</div><div class="val cyan" id="m-demos">0</div></div>
+          <div class="metric"><div class="lbl">Policy Status</div><div class="val" id="m-trained">UNTRAINED</div></div>
+          <div class="metric"><div class="lbl">Train Loss</div><div class="val cyan" id="m-loss">--</div></div>
+        </div>
+        <p class="hint" id="train-msg">
+          Move in front of the camera in TELEOP mode, optionally click Record Demo, then click Train PyTorch Policy to switch into Autonomous AI!
+        </p>
+      </div>
+
+      <div class="card subcard">
+        <h3>Real-Time Physics &amp; Kinematics Telemetry</h3>
+        <div class="telemetry-grid">
+          <div class="metric"><div class="lbl">IK Error</div><div class="val" id="m-ik">0.0 mm</div></div>
+          <div class="metric"><div class="lbl">Manipulability</div><div class="val cyan" id="m-manip">0.000</div></div>
+          <div class="metric"><div class="lbl">Energy (J)</div><div class="val" id="m-energy">0.00</div></div>
+          <div class="metric"><div class="lbl">End-Effector</div><div class="val cyan" id="m-ee">0,0,0</div></div>
+          <div class="metric"><div class="lbl">Cam Ego dY/dP</div><div class="val" id="m-ego">0, 0</div></div>
+          <div class="metric"><div class="lbl">Gripper</div><div class="val cyan" id="m-grip">OPEN</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const hudImg = document.getElementById("hud-img");
+    const webcamVideo = document.getElementById("webcam-video");
+    const capCanvas = document.getElementById("capture-canvas");
+    const capCtx = capCanvas.getContext("2d");
+    const twinCanvas = document.getElementById("twin-canvas");
+    const ctx = twinCanvas.getContext("2d");
+
+    let useBrowserWebcam = false;
+    let webcamStream = null;
+    let latestState = null;
+    let dragging = false;
+    let lastMouse = { x: 0, y: 0 };
+
+    twinCanvas.addEventListener("mousedown", (e) => { dragging = true; lastMouse = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener("mouseup", () => { dragging = false; });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = (e.clientX - lastMouse.x) * 0.008;
+      const dy = (e.clientY - lastMouse.y) * 0.008;
+      lastMouse = { x: e.clientX, y: e.clientY };
+      fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "orbit", dyaw: dx, dpitch: dy })
+      });
+    });
+
+    async function startBrowserWebcam() {
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+        webcamVideo.srcObject = webcamStream;
+        useBrowserWebcam = true;
+        hudImg.src = "";
+        document.getElementById("pill-source").textContent = "CAM: BROWSER ONLINE";
+        loopBrowserFrame();
+      } catch (err) {
+        alert("Browser camera blocked or unavailable: " + err.message + "\nYou can still use 'PC OpenCV Cam' or 'Virtual Cam Sim'.");
+      }
+    }
+
+    function stopBrowserWebcam() {
+      useBrowserWebcam = false;
+      if (webcamStream) {
+        webcamStream.getTracks().forEach(t => t.stop());
+        webcamStream = null;
+      }
+    }
+
+    async function switchCam(src) {
+      stopBrowserWebcam();
+      await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camera_source: src })
+      });
+      hudImg.src = "/video_feed?t=" + Date.now();
+    }
+
+    async function setMode(mode) {
+      ["TELEOP", "AUTONOMOUS", "FREE_PHYSICS"].forEach(m => {
+        document.getElementById("mode-" + m).classList.toggle("active", m === mode);
+      });
+      await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode })
+      });
+    }
+
+    async function sendToggle() {
+      await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sync_camera_view: document.getElementById("chk-sync").checked,
+          ego_force_coupling: document.getElementById("chk-force").checked,
+          manual_grasp: document.getElementById("chk-grasp").checked
+        })
+      });
+    }
+
+    async function sendAction(action) {
+      const res = await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      updateUI(data);
+    }
+
+    async function trainPolicy() {
+      const btn = document.getElementById("btn-train");
+      const msg = document.getElementById("train-msg");
+      btn.disabled = true;
+      btn.textContent = "Training...";
+      msg.textContent = "Training PyTorch EmbodiedActionChunkNet on " + document.getElementById("pill-device").textContent + "...";
+      try {
+        const res = await fetch("/api/train", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ epochs: 35 })
+        });
+        const data = await res.json();
+        msg.textContent = `Trained ${data.metrics.samples} samples in ${data.metrics.epochs} epochs on ${data.metrics.device} | Final Loss: ${data.metrics.final_loss}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Train PyTorch Policy";
+      }
+    }
+
+    async function loopBrowserFrame() {
+      if (!useBrowserWebcam) return;
+      if (webcamVideo.readyState >= 2) {
+        capCtx.drawImage(webcamVideo, 0, 0, capCanvas.width, capCanvas.height);
+        const dataUrl = capCanvas.toDataURL("image/jpeg", 0.72);
+        try {
+          const res = await fetch("/api/process_frame", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: dataUrl })
+          });
+          if (res.ok) {
+            const state = await res.json();
+            if (state.hud_image) hudImg.src = state.hud_image;
+            updateUI(state);
+          }
+        } catch (e) {}
+      }
+      requestAnimationFrame(() => setTimeout(loopBrowserFrame, 35));
+    }
+
+    async function pollState() {
+      if (!useBrowserWebcam) {
+        try {
+          const res = await fetch("/api/state");
+          if (res.ok) {
+            const state = await res.json();
+            updateUI(state);
+          }
+        } catch (e) {}
+      }
+      setTimeout(pollState, 45);
+    }
+
+    function updateUI(state) {
+      if (!state || !state.twin) return;
+      latestState = state;
+      const t = state.twin;
+      const p = state.perception;
+      const pol = state.policy;
+
+      document.getElementById("pill-fps").textContent = `FPS: ${state.fps}`;
+      document.getElementById("pill-source").textContent = `CAM: ${state.camera_source}`;
+      document.getElementById("pill-mode").textContent = `MODE: ${t.mode}`;
+      document.getElementById("pill-device").textContent = `DEVICE: ${state.hardware.device}`;
+
+      document.getElementById("m-ik").textContent = `${t.ik_error_mm} mm`;
+      document.getElementById("m-manip").textContent = t.manipulability.toFixed(3);
+      document.getElementById("m-energy").textContent = t.energy_total.toFixed(2);
+      document.getElementById("m-ee").textContent = t.ee_pos.map(v => v.toFixed(2)).join(",");
+      document.getElementById("m-ego").textContent = `${p.ego_motion[0].toFixed(2)}, ${p.ego_motion[1].toFixed(2)}`;
+      document.getElementById("m-grip").textContent = t.gripper < 0.45 ? "CLOSED (HOLD)" : "OPEN";
+
+      document.getElementById("m-demos").textContent = pol.demo_steps;
+      document.getElementById("m-trained").textContent = pol.is_trained ? "READY" : "UNTRAINED";
+      document.getElementById("m-loss").textContent = pol.last_loss !== null ? pol.last_loss : "--";
+      const recBtn = document.getElementById("btn-record");
+      recBtn.classList.toggle("active", pol.recording);
+      recBtn.textContent = pol.recording ? "Recording... (Stop)" : "Record Demo";
+
+      draw3DTwin(t);
+    }
+
+    function project3D(pt, cam, w, h) {
+      const px = pt[0] - 0.22;
+      const py = pt[1];
+      const pz = pt[2] - 0.20;
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+
+      const x1 = cy * px - sy * py;
+      const y1 = sy * px + cy * py;
+      const z1 = pz;
+
+      const y2 = cp * y1 - sp * z1;
+      const z2 = sp * y1 + cp * z1;
+
+      const focal = 590 * cam.zoom;
+      const dist = Math.max(0.25, 1.65 - y2);
+      return [w * 0.5 + focal * (x1 / dist), h * 0.56 - focal * (z2 / dist), dist];
+    }
+
+    function draw3DTwin(t) {
+      const w = twinCanvas.width, h = twinCanvas.height;
+      const cam = t.camera_view;
+      ctx.fillStyle = "#06090e";
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle glow backdrop
+      const grad = ctx.createRadialGradient(w * 0.5, h * 0.55, 20, w * 0.5, h * 0.55, w * 0.65);
+      grad.addColorStop(0, "rgba(118, 185, 0, 0.08)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Ground grid
+      ctx.strokeStyle = "#192533";
+      ctx.lineWidth = 1;
+      for (let gx = -0.4; gx <= 0.81; gx += 0.1) {
+        const a = project3D([gx, -0.55, 0], cam, w, h);
+        const b = project3D([gx, 0.55, 0], cam, w, h);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      for (let gy = -0.55; gy <= 0.56; gy += 0.1) {
+        const a = project3D([-0.4, gy, 0], cam, w, h);
+        const b = project3D([0.8, gy, 0], cam, w, h);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+
+      // Draw physics cubes back-to-front
+      const sortedBoxes = [...t.boxes].sort((a, b) => {
+        return project3D(b.pos, cam, w, h)[2] - project3D(a.pos, cam, w, h)[2];
+      });
+      for (const box of sortedBoxes) {
+        drawBox3D(box, cam, w, h);
+      }
+
+      // End-effector trail
+      if (t.ee_trail.length > 1) {
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        t.ee_trail.forEach((pt, idx) => {
+          const p = project3D(pt, cam, w, h);
+          if (idx === 0) ctx.moveTo(p[0], p[1]);
+          else ctx.lineTo(p[0], p[1]);
+        });
+        ctx.stroke();
+      }
+
+      // Target hologram
+      const tp = project3D(t.target_xyz, cam, w, h);
+      ctx.strokeStyle = "#00e5ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(0, 229, 255, 0.45)";
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 5, 0, Math.PI * 2); ctx.fill();
+
+      // Robot arm links
+      const projJ = t.joints_xyz.map(j => project3D(j, cam, w, h));
+      const linkCols = ["#6b7a8c", "#76b900", "#00d4ff", "#94e600"];
+      const linkW = [14, 11, 8, 6];
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = linkCols[i];
+        ctx.lineWidth = linkW[i];
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(projJ[i][0], projJ[i][1]);
+        ctx.lineTo(projJ[i + 1][0], projJ[i + 1][1]);
+        ctx.stroke();
+
+        ctx.fillStyle = "#e6edf5";
+        ctx.beginPath();
+        ctx.arc(projJ[i][0], projJ[i][1], linkW[i] * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gripper jaws
+      const eeP = projJ[4];
+      const spread = 5 + 11 * t.gripper;
+      ctx.strokeStyle = "#94e600";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(eeP[0] - spread, eeP[1] - 8); ctx.lineTo(eeP[0] - spread, eeP[1] + 8);
+      ctx.moveTo(eeP[0] + spread, eeP[1] - 8); ctx.lineTo(eeP[0] + spread, eeP[1] + 8);
+      ctx.stroke();
+    }
+
+    function drawBox3D(box, cam, w, h) {
+      const r = box.size * 0.5;
+      const [cx, cy, cz] = box.pos;
+      const corners = [
+        [cx - r, cy - r, cz - r], [cx + r, cy - r, cz - r],
+        [cx + r, cy + r, cz - r], [cx - r, cy + r, cz - r],
+        [cx - r, cy - r, cz + r], [cx + r, cy - r, cz + r],
+        [cx + r, cy + r, cz + r], [cx - r, cy + r, cz + r],
+      ].map(c => project3D(c, cam, w, h));
+
+      const edges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+      ctx.fillStyle = box.grasped ? "rgba(255,255,255,0.28)" : "rgba(118,185,0,0.22)";
+      ctx.beginPath();
+      ctx.moveTo(corners[4][0], corners[4][1]);
+      ctx.lineTo(corners[5][0], corners[5][1]);
+      ctx.lineTo(corners[6][0], corners[6][1]);
+      ctx.lineTo(corners[7][0], corners[7][1]);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = box.grasped ? "#ffffff" : box.color_hex;
+      ctx.lineWidth = box.grasped ? 2.2 : 1.5;
+      for (const [a, b] of edges) {
+        ctx.beginPath();
+        ctx.moveTo(corners[a][0], corners[a][1]);
+        ctx.lineTo(corners[b][0], corners[b][1]);
+        ctx.stroke();
+      }
+    }
+
+    pollState();
+  </script>
+</body>
+</html>

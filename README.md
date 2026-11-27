@@ -1,24 +1,30 @@
 # Physical AI & Simulation Laboratory
 
-[![MuJoCo](https://img.shields.io/badge/Physics%20Engine-MuJoCo%203.17-blue.svg)](https://mujoco.org)
-[![Python](https://img.shields.io/badge/Python-3.14%2B-brightgreen.svg)](https://www.python.org/)
+[![Physics Twin](https://img.shields.io/badge/Physical%20AI-AetherTwin%20%2B%20MuJoCo-76b900.svg)](05_nvidia_style_physical_ai_studio/README.md)
+[![OpenCV](https://img.shields.io/badge/OpenCV-4.10%2B%20Online%20Vision-blue.svg)](https://opencv.org/)
+[![Google Colab](https://img.shields.io/badge/Google%20Colab-GPU%20Ready-F9AB00.svg)](colab/Physical_AI_Colab_GPU.ipynb)
+[![Python](https://img.shields.io/badge/Python-3.10%20--%203.13-brightgreen.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](LICENSE)
 [![Author](https://img.shields.io/badge/Author-Arunjyoti%20Sarma%20(IIT%20BHU)-orange.svg)](https://github.com/arunjyotisarmarsece24-jpg)
 
-A rigorous, **100% free and open-source** codebase for learning, practicing, and mastering **Physical AI (Embodied Intelligence, Rigid Body Dynamics, Physics Simulation Design, and Robot Learning)**.
+A rigorous, **100% free and open-source, zero-hardware** codebase for **Physical AI (Embodied Intelligence, OpenCV Camera-Coupled Digital Twins, Rigid Body Dynamics, Physics Simulation, and Robot Learning)** — compatible with both **Local PC AI/ML (CPU + NVIDIA RTX GPU)** and **Google Colab GPU (T4 / L4 / A100)**.
 
 ---
 
-## 🖥️ Target Hardware Optimization & Profiling
+## 🖥️ Supported Hardware & Cloud GPU Profiles
 
-This repository is optimized for high-performance physics execution on this machine:
-
-- **CPU**: Intel® Core™ i7-14700T (20 Cores: 8 P-Cores, 12 E-Cores / 28 Threads)
-- **RAM**: 16 GB DDR5
-- **GPU**: Intel® UHD Graphics 770 (Integrated)
-- **Physics Engine Strategy**: 
-  - Standard robotic simulators (e.g., NVIDIA Isaac Sim) require high-end dedicated NVIDIA RTX GPUs. 
-  - **MuJoCo (Google DeepMind)** is an optimized C/C++ multithreaded analytical physics engine. Leveraging the **28 logical cores** of the Intel i7-14700T allows running **hundreds of parallel vectorized environment rollouts simultaneously on the CPU** with zero licensing costs or paid hardware requirements.
+1. **Local Laptop / PC AI & Vision Profile (Verified)**:
+   - **CPU**: 13th Gen Intel® Core™ i5-13420H (12 Logical Processors) *(also compatible with Intel® Core™ i7-14700T 28-Thread lab hosts)*
+   - **RAM**: 16 GB
+   - **GPU**: **NVIDIA GeForce RTX 4050 Laptop GPU (6 GB VRAM)**
+   - **Camera**: Live OpenCV Webcam (`HP Wide Vision HD Camera`) or Browser WebRTC Webcam
+   - **Note on Local PyTorch CUDA**: If `python scripts/check_env.py` reports CPU-only PyTorch on your RTX 4050 PC, enable CUDA locally with:
+     ```bash
+     pip install --upgrade torch torchvision --index-url https://download.pytorch.org/whl/cu124
+     ```
+2. **Google Colab Cloud GPU Profile (`colab/Physical_AI_Colab_GPU.ipynb`)**:
+   - **GPU**: NVIDIA Tesla T4 (16 GB) / L4 / A100
+   - **Live Online Camera Coupling**: Stream your local laptop browser webcam directly to Google Colab's GPU via Colab's port proxy and control the 3D Physical AI Digital Twin in real time!
 
 ---
 
@@ -26,23 +32,28 @@ This repository is optimized for high-performance physics execution on this mach
 
 ```text
 My_Physical_AI/
+├── 05_nvidia_style_physical_ai_studio/       # NEW: Online OpenCV + 3D Digital Twin + PyTorch Policy
+│   ├── app_online.py                         # Fully Online Browser Studio (PC & Google Colab)
+│   ├── app_desktop.py                        # Native OpenCV Dual-Pane Desktop Cockpit
+│   ├── vision_perception.py                  # Optical Flow Ego-Motion + Motion/Saliency Tracker
+│   ├── physics_twin.py                       # Pure-Software 4-DoF Robot + 3D Rigid-Body Arena
+│   ├── neural_policy.py                      # PyTorch Action-Chunking Policy (CUDA/CPU)
+│   ├── templates/studio.html                 # NVIDIA-style dark cyber 3D Web Studio UI
+│   └── README.md
+├── colab/
+│   └── Physical_AI_Colab_GPU.ipynb           # One-click Google Colab GPU Training & Online Studio
+├── scripts/
+│   └── check_env.py                          # Hardware, PyTorch CUDA, OpenCV & MuJoCo diagnostics
+├── tests/
+│   └── test_physical_ai_studio.py            # Automated pytest verification suite
 ├── DAILY_ROADMAP.md                          # 30-Day Physical AI Sprint Checklist
 ├── daily_practice/                           # Daily coding challenges & lab logs
-│   ├── README.md
-│   └── day_02_jacobian_ik/                   # Differential kinematics & DLS tracking
-│       └── jacobian_inverse_kinematics.py
-├── 01_classical_control_and_dynamics/
-│   ├── 01_inverted_pendulum_pd_gravcomp.py   # Computed torque control (PD + gravity cancelation)
-│   └── 02_double_pendulum_chaos.py           # Nonlinear coupled Lagrangian dynamics & chaotic motion
-├── 02_robot_modeling_mjcf/
-│   ├── models/
-│   │   └── planar_2dof_arm.xml               # Custom MJCF 2-DoF robotic manipulator description
-│   └── 01_load_and_inspect_model.py          # Forward kinematics, Jacobian J(q), Inertia M(q), and bias g(q)
-├── 03_deep_reinforcement_learning/
-│   └── README.md                             # Continuous-action PPO/SAC & Domain Randomization guides
-├── 04_imitation_learning_and_vla/
-│   └── README.md                             # Action Chunking (ACT), Diffusion Policy & OpenVLA guides
-├── requirements.txt                          # Core dependencies
+├── 01_classical_control_and_dynamics/        # MuJoCo pendulum PD + gravity compensation & chaos
+├── 02_robot_modeling_mjcf/                   # MJCF 2-DoF arm kinematics, Jacobian & Inertia
+├── 03_deep_reinforcement_learning/           # Continuous-action PPO/SAC & Domain Randomization guides
+├── 04_imitation_learning_and_vla/            # Action Chunking (ACT), Diffusion Policy & OpenVLA guides
+├── requirements.txt                          # Local PC + Studio dependencies (NumPy 2.x compatible)
+├── requirements-colab.txt                    # Google Colab GPU dependencies
 └── README.md
 ```
 
@@ -50,53 +61,48 @@ My_Physical_AI/
 
 ## 🚀 Quickstart & Execution
 
-### 1. Environment Verification
-The core physics dependencies are already verified on this system:
+### 1. Check PC / Colab AI & ML Compatibility
 ```bash
-python -c "import mujoco; print('MuJoCo Version:', mujoco.__version__)"
+python scripts/check_env.py
 ```
 
-### 2. Run Classical Control Benchmark
-Run the torque-controlled inverted pendulum with gravity compensation:
+### 2. Launch NVIDIA-Style Fully Online Physical AI Studio (Browser + OpenCV)
+Move in front of your webcam (or move the camera) and watch the **3D Robot Arm, Physics Cubes, and Virtual Camera Perspective** move and react in real time with **zero physical robot hardware**:
 ```bash
-# Interactive visualizer mode:
-python 01_classical_control_and_dynamics/01_inverted_pendulum_pd_gravcomp.py
+python 05_nvidia_style_physical_ai_studio/app_online.py
+```
+Open `http://127.0.0.1:7860` in your browser and click **"Start Live Browser Webcam"** (or **"Use PC OpenCV Cam"**).
 
-# Headless benchmark mode:
+### 3. Launch Native Desktop OpenCV Cockpit
+```bash
+# Live webcam + 3D digital twin:
+python 05_nvidia_style_physical_ai_studio/app_desktop.py
+
+# Headless verification with virtual camera:
+python 05_nvidia_style_physical_ai_studio/app_desktop.py --virtual --headless --frames 60
+```
+
+### 4. Run Classical MuJoCo Modules (Modules 01–02)
+```bash
+pip install mujoco gymnasium
 python 01_classical_control_and_dynamics/01_inverted_pendulum_pd_gravcomp.py --headless
-```
-
-### 3. Run Chaotic Nonlinear Dynamics
-Simulate unactuated, coupled Lagrangian dynamics:
-```bash
 python 01_classical_control_and_dynamics/02_double_pendulum_chaos.py --headless
+python 02_robot_modeling_mjcf/01_load_and_inspect_model.py
 ```
 
-### 4. Extract Robot Kinematics & Analytical Matrices
-Inspect the 2-DoF manipulator model to compute the End-Effector Cartesian position, translational Jacobian, mass matrix, and gravity bias:
+### 5. Run Automated Verification Tests
 ```bash
-python 02_robot_modeling_mjcf/01_load_and_inspect_model.py
+pytest -q
 ```
 
 ---
 
 ## 📐 Mathematical Foundations
 
-### Manipulator Dynamics Equation
+### Manipulator Dynamics & Damped Least Squares IK
 $$\mathbf{M}(\mathbf{q}) \ddot{\mathbf{q}} + \mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})\dot{\mathbf{q}} + \mathbf{g}(\mathbf{q}) = \boldsymbol{\tau} + \mathbf{J}^T(\mathbf{q})\mathbf{F}_{\text{ext}}$$
 
-Where:
-- $\mathbf{M}(\mathbf{q})$ is the symmetric positive-definite mass / inertia matrix.
-- $\mathbf{C}(\mathbf{q}, \dot{\mathbf{q}})\dot{\mathbf{q}}$ represents Coriolis and centripetal forces.
-- $\mathbf{g}(\mathbf{q})$ is the gravitational bias vector.
-- $\boldsymbol{\tau}$ is the generalized joint torque command.
-- $\mathbf{J}(\mathbf{q})$ is the geometric manipulator Jacobian mapping joint velocities to Cartesian task space velocities: $\dot{\mathbf{x}} = \mathbf{J}(\mathbf{q})\dot{\mathbf{q}}$.
+$$\dot{\mathbf{q}}_{\text{cmd}} = \alpha \mathbf{J}^T \left(\mathbf{J}\mathbf{J}^T + \lambda^2 \mathbf{I}\right)^{-1} (\mathbf{x}_{\text{target}} - \mathbf{x}_{\text{ee}})$$
 
----
-
-## 🎯 Syllabus & Roadmap
-
-1. **Phase 1: Classical Dynamics & Control** (Inverted Pendulums, Computed Torque, Impedance Control).
-2. **Phase 2: Simulation Engineering** (MJCF XML, URDF, contact friction cones, restitution).
-3. **Phase 3: Deep Reinforcement Learning** (Continuous PPO, SAC, reward shaping, domain randomization).
-4. **Phase 4: Modern Robot Learning** (ACT, Diffusion Policy with Hugging Face LeRobot, Sim-to-Real).
+### Camera Ego-Motion Coupling
+Sparse Lucas-Kanade Optical Flow tracks background feature correspondences $\{\mathbf{p}_i^{(t)} \to \mathbf{p}_i^{(t+1)}\}$ and fits an affine transform via RANSAC to extract live ego-motion $(\Delta x, \Delta y, \Delta s)$, simultaneously orbiting the 3D Digital Twin camera and injecting coupled inertial forces into free rigid bodies.

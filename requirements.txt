@@ -1,7 +1,17 @@
-# Physical AI & Simulation Stack (100% Free & Open-Source)
-mujoco>=3.17.0
-numpy>=2.0.0
-matplotlib>=3.10.0
-torch>=2.0.0
-gymnasium>=1.0.0
+# Physical AI, OpenCV Online Studio & Simulation Stack (PC + Colab Compatible)
+# Compatible with Python 3.10 - 3.13 and NumPy 1.26+ / 2.x
+
+numpy>=1.26.0
 scipy>=1.13.0
+opencv-python>=4.9.0
+flask>=3.0.0
+torch>=2.1.0
+torchvision>=0.16.0
+matplotlib>=3.8.0
+pillow>=10.0.0
+ultralytics>=8.1.0
+
+# Optional MuJoCo Simulation Modules (Modules 01 - 04)
+# Uncomment or install via: pip install mujoco gymnasium
+mujoco>=3.1.0
+gymnasium>=0.29.0
