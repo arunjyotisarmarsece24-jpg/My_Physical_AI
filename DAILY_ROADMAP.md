@@ -6,8 +6,8 @@ A structured, research-grade daily curriculum designed for the 28-thread CPU arc
 
 ## 📅 Week 1: Classical Dynamics & Low-Level Control
 - [x] **Day 01**: Direct Joint Torque & Gravity Compensation ($M, C, g$ breakdown on inverted pendulum).
-- [ ] **Day 02**: Differential Kinematics & Jacobian Inverse Kinematics (DLS / Pseudoinverse tracking).
-- [ ] **Day 03**: Cartesian Task-Space Impedance Control (End-effector springs & dampers).
+- [x] **Day 02**: Differential Kinematics & Jacobian Inverse Kinematics (DLS / Pseudoinverse tracking).
+- [x] **Day 03**: Cartesian Task-Space Impedance Control (End-effector springs & dampers).
 - [ ] **Day 04**: Trajectory Generation (Minimum jerk trajectories & quintic polynomials).
 - [ ] **Day 05**: State Estimation & Kalman Filter in Simulation (Noisy IMU + joint encoder fusion).
 - [ ] **Day 06**: Actuator Saturation & Anti-Windup Dynamics (Realistic DC motor models).
