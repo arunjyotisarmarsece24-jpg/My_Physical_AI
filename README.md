@@ -11,6 +11,16 @@ A rigorous, **100% free and open-source, zero-hardware** codebase for **Physical
 
 ---
 
+## 🎬 Live MuJoCo Operational-Space Impedance & Contact Compliance
+
+![Physical AI Impedance Twin](docs/images/physical_ai_impedance_twin.gif)
+
+| Day 03 Benchmark (`daily_practice/day_03_cartesian_impedance`) | Key Physical Metrics |
+| :---: | :--- |
+| ![Day 03 Impedance Benchmark](daily_practice/day_03_cartesian_impedance/impedance_benchmark.png) | • **Figure-8 Steady RMS Error:** `2.874 mm` with `6.594e-05` nullspace leakage<br>• **Rigid Wall Contact Force:** `36.24 N` (`Kp=250`) vs `220.34 N` (`Kp=4000`)<br>• **15 N External Impulse:** Recovers to `0.000 mm` steady error |
+
+---
+
 ## 🖥️ Supported Hardware & Cloud GPU Profiles
 
 1. **Local Laptop / PC AI & Vision Profile (Verified)**:
